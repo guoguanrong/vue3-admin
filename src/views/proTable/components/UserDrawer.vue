@@ -59,6 +59,7 @@ import { ElMessage, FormInstance } from "element-plus";
 import { User } from "@/api/interface";
 import UploadImg from "@/components/Upload/Img.vue";
 import UploadImgs from "@/components/Upload/Imgs.vue";
+import type { UploadUserFile } from "element-plus";
 
 const rules = reactive({
   avatar: [{ required: true, message: "请上传用户头像" }],
@@ -70,7 +71,12 @@ const rules = reactive({
   address: [{ required: true, message: "请填写居住地址" }]
 });
 
-interface DrawerProps {
+type DrawerFormRow = Partial<User.ResUserList> & {
+  avatar: string;
+  photo: UploadUserFile[];
+};
+
+interface DrawerParams {
   title: string;
   isView: boolean;
   row: Partial<User.ResUserList>;
@@ -78,16 +84,30 @@ interface DrawerProps {
   getTableList?: () => void;
 }
 
+interface DrawerProps extends Omit<DrawerParams, "row"> {
+  row: DrawerFormRow;
+}
+
 const drawerVisible = ref(false);
 const drawerProps = ref<DrawerProps>({
   isView: false,
   title: "",
-  row: {}
+  row: {
+    avatar: "",
+    photo: []
+  }
 });
 
 // 接收父组件传过来的参数
-const acceptParams = (params: DrawerProps) => {
-  drawerProps.value = params;
+const acceptParams = (params: DrawerParams) => {
+  drawerProps.value = {
+    ...params,
+    row: {
+      ...params.row,
+      avatar: params.row.avatar ?? "",
+      photo: (params.row.photo ?? []) as UploadUserFile[]
+    }
+  };
   drawerVisible.value = true;
 };
 

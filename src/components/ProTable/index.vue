@@ -199,7 +199,7 @@ watch(() => props.initParam, getTableList, { deep: true });
 const tableColumns = reactive<ColumnProps[]>(props.columns);
 
 // 扁平化 columns
-const flatColumns = computed(() => flatColumnsFunc(tableColumns));
+const flatColumns = ref<ColumnProps[]>([]);
 
 // 定义 enumMap 存储 enum 值（避免异步请求无法格式化单元格内容 || 无法填充搜索下拉选择）
 const enumMap = ref(new Map<string, { [key: string]: any }[]>());
@@ -225,7 +225,7 @@ provide("enumMap", enumMap);
 
 // 扁平化 columns 的方法
 const flatColumnsFunc = (columns: ColumnProps[], flatArr: ColumnProps[] = []) => {
-  columns.forEach(async col => {
+  columns.forEach(col => {
     if (col._children?.length) flatArr.push(...flatColumnsFunc(col._children));
     flatArr.push(col);
 
@@ -235,16 +235,16 @@ const flatColumnsFunc = (columns: ColumnProps[], flatArr: ColumnProps[] = []) =>
     col.isFilterEnum = col.isFilterEnum ?? true;
 
     // 设置 enumMap
-    await setEnumMap(col);
+    void setEnumMap(col);
   });
   return flatArr.filter(item => !item._children?.length);
 };
+flatColumns.value = flatColumnsFunc(tableColumns as unknown as ColumnProps[]);
 
 // 过滤需要搜索的配置项 && 排序
-const searchColumns = computed(() => {
-  return flatColumns.value
-    ?.filter(item => item.search?.el || item.search?.render)
-    .sort((a, b) => a.search!.order! - b.search!.order!);
+const searchColumns = computed<ColumnProps[]>(() => {
+  const columns = flatColumns.value as ColumnProps[];
+  return columns.filter(item => item.search?.el || item.search?.render).sort((a, b) => a.search!.order! - b.search!.order!);
 });
 
 // 设置 搜索表单默认排序 && 搜索表单项的默认值
@@ -260,7 +260,7 @@ searchColumns.value?.forEach((column, index) => {
 
 // 列设置 ==> 需要过滤掉不需要设置的列
 const colRef = ref();
-const colSetting = tableColumns!.filter(item => {
+const colSetting = (tableColumns as unknown as ColumnProps[]).filter(item => {
   const { type, prop, isSetting } = item;
   return !columnTypes.includes(type!) && prop !== "operation" && isSetting;
 });
